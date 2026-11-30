@@ -1,6 +1,8 @@
+
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import MenuLateral from '@/components/MenuLateral'
 
@@ -9,30 +11,74 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
+  const router = useRouter()
+
   const [perfil, setPerfil] = useState<any>(null)
 
   useEffect(() => {
-    carregarPerfil()
-  }, [])
+    let ativo = true
 
-  async function carregarPerfil() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    async function verificarAcesso() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
 
-    if (!user) {
-      window.location.href = '/login'
-      return
+      if (!user) {
+        await supabase.auth.signOut()
+        router.replace('/login')
+        return
+      }
+
+      const { data: dadosPerfil, error: perfilError } =
+        await supabase
+          .from('perfis')
+          .select('id, nome, cargo, ativo, empresa_id')
+          .eq('id', user.id)
+          .single()
+
+      if (perfilError || !dadosPerfil || !dadosPerfil.ativo || !dadosPerfil.empresa_id) {
+        await supabase.auth.signOut()
+
+        if (ativo) {
+          router.replace('/login')
+        }
+
+        return
+      }
+
+      const { data: empresa, error: empresaError } =
+        await supabase
+          .from('empresas')
+          .select('ativo')
+          .eq('id', dadosPerfil.empresa_id)
+          .single()
+
+      if (empresaError || !empresa || !empresa.ativo) {
+        await supabase.auth.signOut()
+
+        if (ativo) {
+          router.replace('/login')
+        }
+
+        return
+      }
+
+      if (ativo) {
+        setPerfil(dadosPerfil)
+      }
     }
 
-    const { data } = await supabase
-      .from('perfis')
-      .select('*')
-      .eq('id', user.id)
-      .single()
+    verificarAcesso()
 
-    setPerfil(data)
-  }
+    const intervalo = window.setInterval(() => {
+      verificarAcesso()
+    }, 15000)
+
+    return () => {
+      ativo = false
+      window.clearInterval(intervalo)
+    }
+  }, [router])
 
   if (!perfil) {
     return (

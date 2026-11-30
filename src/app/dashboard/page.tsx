@@ -1,4 +1,3 @@
-
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -36,10 +35,11 @@ export default function Home() {
   const [entregaSelecionada, setEntregaSelecionada] = useState<any>(null)
 
   const [novoCliente, setNovoCliente] = useState('')
+  const [novoTelefone, setNovoTelefone] = useState('')
   const [novoEndereco, setNovoEndereco] = useState('')
-  const [novoProduto, setNovoProduto] = useState('')
   const [novoCodigoPedido, setNovoCodigoPedido] = useState('')
   const [novaObservacao, setNovaObservacao] = useState('')
+  const [novoArquivoVenda, setNovoArquivoVenda] = useState<File | null>(null)
 
   // Busca o nome da empresa vinculada ao usuário
   async function buscarNomeEmpresa(empresaId: string | null) {
@@ -61,6 +61,21 @@ export default function Home() {
     }
 
     setNomeEmpresa(data?.nome || '')
+  }
+  // Busca as entregas da empresa do usuário
+  async function buscarEntregas() {
+    const { data, error } = await supabase
+      .from('entregas')
+      .select('*')
+      .order('id', { ascending: false })
+
+    if (error) {
+      console.error('Erro ao buscar entregas:', error)
+      toast.error('Erro ao buscar entregas')
+      return
+    }
+
+    setEntregas(data || [])
   }
 
   useEffect(() => {
@@ -152,77 +167,78 @@ export default function Home() {
     router.push('/login')
   }
 
-  async function buscarEntregas() {
-    const { data, error } = await supabase
-      .from('entregas')
-      .select('*')
-      .order('id', { ascending: false })
-
-    if (error) {
-      console.error(error)
-      toast.error('Erro ao buscar entregas')
-      return
-    }
-
-    setEntregas(data || [])
-  }
 
   async function cadastrarEntrega() {
-    // Verifica se o perfil possui uma empresa vinculada
     if (!perfil?.empresa_id) {
       toast.error('Não foi possível identificar a empresa do usuário.')
-      console.error('Perfil sem empresa_id:', perfil)
       return
     }
 
-    // Somente master e vendedor podem cadastrar entregas
     if (!['master', 'vendedor'].includes(perfil.cargo)) {
       toast.error('Seu perfil não tem permissão para cadastrar entregas.')
       return
     }
 
-    if (!cliente.trim() || !endereco.trim()) {
-      toast.error('Informe o nome do cliente e o endereço')
+    const nomeValido = /^[a-zA-ZÀ-ÿ\s'-]+$/.test(cliente.trim())
+    const telefoneNumeros = telefone.replace(/\D/g, '')
+    const codigoNumeros = codigoPedido.trim()
+
+    if (!cliente.trim() || !nomeValido) {
+      toast.error('Informe um nome válido, utilizando somente letras.')
       return
     }
 
-    // Valida o arquivo de venda, quando selecionado
-    if (arquivoVenda) {
-      const tiposPermitidos = [
-        'application/pdf',
-        'image/jpeg',
-        'image/png',
-      ]
-
-      if (!tiposPermitidos.includes(arquivoVenda.type)) {
-        toast.error('Formato inválido. Envie PDF, JPG ou PNG.')
-        return
-      }
-
-      if (arquivoVenda.size > 10 * 1024 * 1024) {
-        toast.error('O arquivo deve ter no máximo 10 MB.')
-        return
-      }
+    if (!/^\d{10,11}$/.test(telefoneNumeros)) {
+      toast.error('Informe um telefone válido com DDD.')
+      return
     }
 
-    // Caminho do arquivo separado por empresa
-    const caminhoArquivo = arquivoVenda
-      ? `${perfil.empresa_id}/${crypto.randomUUID()}-${arquivoVenda.name.replace(/[^a-zA-Z0-9.\\_-]/g, '_')}`
-      : null
+    if (!endereco.trim()) {
+      toast.error('Informe o endereço de entrega.')
+      return
+    }
 
-    // Cadastra a entrega vinculada à empresa do usuário
+    if (!/^\d+$/.test(codigoNumeros)) {
+      toast.error('O número do pedido deve conter somente números.')
+      return
+    }
+
+    if (!arquivoVenda) {
+      toast.error('Anexe o arquivo da venda.')
+      return
+    }
+
+    const tiposPermitidos = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+    ]
+
+    if (!tiposPermitidos.includes(arquivoVenda.type)) {
+      toast.error('Formato inválido. Envie PDF, JPG ou PNG.')
+      return
+    }
+
+    if (arquivoVenda.size > 10 * 1024 * 1024) {
+      toast.error('O arquivo deve ter no máximo 10 MB.')
+      return
+    }
+
+    const caminhoArquivo =
+      `${perfil.empresa_id}/${crypto.randomUUID()}-${arquivoVenda.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+
     const { data, error } = await supabase
       .from('entregas')
       .insert({
         empresa_id: perfil.empresa_id,
-        cliente,
-        telefone,
-        endereco,
-        codigo_pedido: codigoPedido,
-        observacao,
+        cliente: cliente.trim(),
+        telefone: telefoneNumeros,
+        endereco: endereco.trim(),
+        codigo_pedido: codigoNumeros,
+        observacao: observacao.trim(),
         status: 'Pendente',
         arquivo_venda_path: caminhoArquivo,
-        arquivo_venda_nome: arquivoVenda?.name ?? null,
+        arquivo_venda_nome: arquivoVenda.name,
       })
       .select('id')
       .single()
@@ -233,47 +249,40 @@ export default function Home() {
       return
     }
 
-    // Envia o arquivo após o cadastro da entrega
-    if (arquivoVenda && caminhoArquivo) {
-      const { error: erroUpload } = await supabase.storage
-        .from('arquivos-vendas')
-        .upload(caminhoArquivo, arquivoVenda, {
-          contentType: arquivoVenda.type,
-          upsert: false,
+    const { error: erroUpload } = await supabase.storage
+      .from('arquivos-vendas')
+      .upload(caminhoArquivo, arquivoVenda, {
+        contentType: arquivoVenda.type,
+        upsert: false,
+      })
+
+    if (erroUpload) {
+      console.error('Erro ao enviar arquivo:', erroUpload)
+
+      const { error: erroLimpeza } = await supabase
+        .from('entregas')
+        .update({
+          arquivo_venda_path: null,
+          arquivo_venda_nome: null,
         })
+        .eq('id', data.id)
 
-      if (erroUpload) {
-        console.error('Erro ao enviar arquivo:', erroUpload)
-
-        // Remove a referência ao arquivo caso o upload falhe
-        const { error: erroLimpeza } = await supabase
-          .from('entregas')
-          .update({
-            arquivo_venda_path: null,
-            arquivo_venda_nome: null,
-          })
-          .eq('id', data.id)
-
-        if (erroLimpeza) {
-          console.error('Erro ao limpar referência do arquivo:', erroLimpeza)
-        }
-
-        toast.error('Entrega cadastrada, mas houve erro ao enviar o arquivo.')
-      } else {
-        toast.success('Entrega e arquivo cadastrados!')
+      if (erroLimpeza) {
+        console.error('Erro ao limpar referência:', erroLimpeza)
       }
-    } else {
-      toast.success('Entrega cadastrada!')
+
+      toast.error('Entrega cadastrada, mas houve erro ao enviar o arquivo.')
+      return
     }
 
-    // Limpa os campos do formulário
+    toast.success('Entrega e arquivo cadastrados!')
+
     setCliente('')
     setTelefone('')
     setEndereco('')
     setCodigoPedido('')
     setObservacao('')
     setArquivoVenda(null)
-
     setModalNovaEntrega(false)
 
     await buscarEntregas()
@@ -314,22 +323,109 @@ export default function Home() {
     await buscarEntregas()
   }
 
+
   async function editarEntrega() {
     if (!entregaSelecionada) return
+
+    const nomeValido = /^[a-zA-ZÀ-ÿ\s'-]+$/.test(novoCliente.trim())
+    const telefoneNumeros = novoTelefone.replace(/\D/g, '')
+    const codigoNumeros = novoCodigoPedido.trim()
+
+    if (!nomeValido || !novoCliente.trim()) {
+      toast.error('Informe um nome válido.')
+      return
+    }
+
+    if (!/^\d{10,11}$/.test(telefoneNumeros)) {
+      toast.error('Informe um WhatsApp válido com DDD.')
+      return
+    }
+
+    if (!novoEndereco.trim()) {
+      toast.error('Informe o endereço de entrega.')
+      return
+    }
+
+    if (!/^\d+$/.test(codigoNumeros)) {
+      toast.error('O número do pedido deve conter somente números.')
+      return
+    }
+
+    if (!entregaSelecionada.arquivo_venda_path && !novoArquivoVenda) {
+      toast.error('Anexe o arquivo da venda.')
+      return
+    }
+
+    const tiposPermitidos = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+    ]
+
+    if (novoArquivoVenda) {
+      if (!tiposPermitidos.includes(novoArquivoVenda.type)) {
+        toast.error('Formato inválido. Envie PDF, JPG ou PNG.')
+        return
+      }
+
+      if (novoArquivoVenda.size > 10 * 1024 * 1024) {
+        toast.error('O arquivo deve ter no máximo 10 MB.')
+        return
+      }
+    }
+
+    let caminhoArquivo = entregaSelecionada.arquivo_venda_path
+    let nomeArquivo = entregaSelecionada.arquivo_venda_nome
+
+    // Envia um novo arquivo somente se foi selecionado
+    if (novoArquivoVenda) {
+      caminhoArquivo =
+        `${perfil.empresa_id}/${crypto.randomUUID()}-${novoArquivoVenda.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+
+      const { error: erroUpload } = await supabase.storage
+        .from('arquivos-vendas')
+        .upload(caminhoArquivo, novoArquivoVenda, {
+          contentType: novoArquivoVenda.type,
+          upsert: false,
+        })
+
+      if (erroUpload) {
+        console.error('Erro ao enviar arquivo:', erroUpload)
+        toast.error('Não foi possível enviar o novo arquivo.')
+        return
+      }
+
+      nomeArquivo = novoArquivoVenda.name
+    }
 
     const { error } = await supabase
       .from('entregas')
       .update({
-        cliente: novoCliente,
-        endereco: novoEndereco,
-        produto: novoProduto,
-        codigo_pedido: novoCodigoPedido,
-        observacao: novaObservacao,
+        cliente: novoCliente.trim(),
+        telefone: telefoneNumeros,
+        endereco: novoEndereco.trim(),
+        codigo_pedido: codigoNumeros,
+        observacao: novaObservacao.trim(),
+        arquivo_venda_path: caminhoArquivo,
+        arquivo_venda_nome: nomeArquivo,
       })
       .eq('id', entregaSelecionada.id)
 
     if (error) {
-      toast.error('Erro ao editar entrega')
+      console.error('Erro ao editar entrega:', error)
+
+      // Remove o novo arquivo se a atualização do banco falhar
+      if (novoArquivoVenda && caminhoArquivo) {
+        const { error: erroLimpeza } = await supabase.storage
+          .from('arquivos-vendas')
+          .remove([caminhoArquivo])
+
+        if (erroLimpeza) {
+          console.error('Erro ao remover novo arquivo:', erroLimpeza)
+        }
+      }
+
+      toast.error('Erro ao editar entrega.')
       return
     }
 
@@ -337,8 +433,9 @@ export default function Home() {
 
     setModalEditar(false)
     setEntregaSelecionada(null)
+    setNovoArquivoVenda(null)
 
-    buscarEntregas()
+    await buscarEntregas()
   }
 
   async function excluirEntrega() {
@@ -396,13 +493,15 @@ export default function Home() {
           setPesquisa={setPesquisa}
           perfil={perfil}
           atualizarStatus={atualizarStatus}
+
           editarEntrega={(entrega) => {
             setEntregaSelecionada(entrega)
-            setNovoCliente(entrega.cliente)
-            setNovoEndereco(entrega.endereco)
-            setNovoProduto(entrega.produto)
-            setNovoCodigoPedido(entrega.codigo_pedido)
-            setNovaObservacao(entrega.observacao)
+            setNovoCliente(entrega.cliente || '')
+            setNovoTelefone(entrega.telefone || '')
+            setNovoEndereco(entrega.endereco || '')
+            setNovoCodigoPedido(entrega.codigo_pedido || '')
+            setNovaObservacao(entrega.observacao || '')
+            setNovoArquivoVenda(null)
             setModalEditar(true)
           }}
           excluirEntrega={(entrega) => {
@@ -453,19 +552,21 @@ export default function Home() {
         setEntregaSelecionada={setEntregaSelecionada}
         excluirEntrega={excluirEntrega}
       />
-
       <ModalEditarEntrega
         modalEditar={modalEditar}
+        entregaSelecionada={entregaSelecionada}
         novoCliente={novoCliente}
+        novoTelefone={novoTelefone}
         novoEndereco={novoEndereco}
-        novoProduto={novoProduto}
         novoCodigoPedido={novoCodigoPedido}
         novaObservacao={novaObservacao}
+        novoArquivoVenda={novoArquivoVenda}
         setNovoCliente={setNovoCliente}
+        setNovoTelefone={setNovoTelefone}
         setNovoEndereco={setNovoEndereco}
-        setNovoProduto={setNovoProduto}
         setNovoCodigoPedido={setNovoCodigoPedido}
         setNovaObservacao={setNovaObservacao}
+        setNovoArquivoVenda={setNovoArquivoVenda}
         setModalEditar={setModalEditar}
         setEntregaSelecionada={setEntregaSelecionada}
         editarEntrega={editarEntrega}

@@ -32,65 +32,169 @@ export default function FormEntrega({
   setArquivoVenda,
   cadastrarEntrega,
 }: Props) {
+
   const estiloInput =
-    "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3.5 text-sm text-white placeholder:text-zinc-500 outline-none transition duration-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+    "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-white outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+
+  const estiloLabel =
+    "mb-2 block text-sm font-semibold text-zinc-200"
+
+  function validarFormulario() {
+    if (!cliente.trim()) {
+      alert('Informe o nome do cliente.')
+      return
+    }
+
+    if (!telefone || telefone.length < 10 || telefone.length > 11) {
+      alert('Informe um telefone ou WhatsApp válido.')
+      return
+    }
+
+    if (!endereco.trim()) {
+      alert('Informe o endereço de entrega.')
+      return
+    }
+
+    if (!codigoPedido.trim()) {
+      alert('Informe o número do pedido.')
+      return
+    }
+
+    if (!arquivoVenda) {
+      alert('Anexe o arquivo da venda.')
+      return
+    }
+
+    const tiposPermitidos = [
+      'application/pdf',
+      'image/jpeg',
+      'image/png',
+    ]
+
+    if (!tiposPermitidos.includes(arquivoVenda.type)) {
+      alert('Formato inválido. Envie PDF, JPG ou PNG.')
+      return
+    }
+
+    if (arquivoVenda.size > 10 * 1024 * 1024) {
+      alert('O arquivo deve ter no máximo 10 MB.')
+      return
+    }
+
+    cadastrarEntrega()
+  }
 
   return (
     <div className="rounded-2xl border border-zinc-700/70 bg-zinc-800 p-6 shadow-lg">
+
       <div className="mb-6">
         <h2 className="text-xl font-bold text-white">
           Nova entrega
         </h2>
 
         <p className="mt-1 text-sm text-zinc-400">
-          Preencha os dados para cadastrar uma entrega.
+          Preencha todos os campos obrigatórios para cadastrar uma entrega.
         </p>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <input
-          type="text"
-          placeholder="Nome do cliente"
-          value={cliente}
-          onChange={(e) => setCliente(e.target.value)}
-          className={estiloInput}
-        />
+      <div className="flex flex-col gap-5">
 
-        <input
-          type="tel"
-          placeholder="Telefone / WhatsApp"
-          value={telefone}
-          onChange={(e) => setTelefone(e.target.value)}
-          className={estiloInput}
-        />
+        <div>
+          <label className={estiloLabel}>
+            Nome do cliente *
+          </label>
 
-        <input
-          type="text"
-          placeholder="Endereço de entrega"
-          value={endereco}
-          onChange={(e) => setEndereco(e.target.value)}
-          className={estiloInput}
-        />
+          <input
+            type="text"
+            placeholder="Digite o nome do cliente"
+            value={cliente}
+            onChange={(e) => {
+              const valor = e.target.value.replace(
+                /[^a-zA-ZÀ-ÿ\s'-]/g,
+                ''
+              )
+              setCliente(valor)
+            }}
+            className={estiloInput}
+          />
+        </div>
 
-        <input
-          type="text"
-          placeholder="Código do pedido"
-          value={codigoPedido}
-          onChange={(e) => setCodigoPedido(e.target.value)}
-          className={estiloInput}
-        />
+        <div>
+          <label className={estiloLabel}>
+            Telefone / WhatsApp *
+          </label>
 
-        <input
-          type="text"
-          placeholder="Observação (opcional)"
-          value={observacao}
-          onChange={(e) => setObservacao(e.target.value)}
-          className={estiloInput}
-        />
+          <input
+            type="tel"
+            inputMode="numeric"
+            placeholder="(99) 99999-9999"
+            value={telefone}
+            onChange={(e) => {
+              setTelefone(
+                e.target.value.replace(/\D/g, '').slice(0, 11)
+              )
+            }}
+            className={estiloInput}
+          />
+        </div>
+
+        <div>
+          <label className={estiloLabel}>
+            Endereço de entrega *
+          </label>
+
+          <input
+            type="text"
+            placeholder="Digite o endereço completo"
+            value={endereco}
+            onChange={(e) => {
+              const valor = e.target.value.replace(
+                /[^a-zA-ZÀ-ÿ0-9\s.,º°/-]/g,
+                ''
+              )
+              setEndereco(valor)
+            }}
+            className={estiloInput}
+          />
+        </div>
+
+        <div>
+          <label className={estiloLabel}>
+            Número do pedido *
+          </label>
+
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="Digite o número do pedido"
+            value={codigoPedido}
+            onChange={(e) => {
+              setCodigoPedido(
+                e.target.value.replace(/\D/g, '')
+              )
+            }}
+            className={estiloInput}
+          />
+        </div>
+
+        <div>
+          <label className={estiloLabel}>
+            Observação (opcional)
+          </label>
+
+          <input
+            type="text"
+            placeholder="Informações adicionais"
+            value={observacao}
+            onChange={(e) => setObservacao(e.target.value)}
+            className={estiloInput}
+          />
+        </div>
 
         <div className="rounded-xl border border-dashed border-zinc-600 bg-zinc-900/50 p-4">
-          <label className="mb-2 block text-sm font-medium text-white">
-            Arquivo da venda
+
+          <label className={estiloLabel}>
+            Arquivo da venda *
           </label>
 
           <input
@@ -111,14 +215,16 @@ export default function FormEntrega({
               Arquivo selecionado: {arquivoVenda.name}
             </p>
           )}
+
         </div>
 
         <button
-          onClick={cadastrarEntrega}
+          onClick={validarFormulario}
           className="mt-2 w-full rounded-xl bg-green-600 px-4 py-3.5 font-semibold text-white shadow-lg shadow-green-900/20 transition duration-200 hover:bg-green-500 active:scale-[0.98]"
         >
           Cadastrar entrega
         </button>
+
       </div>
     </div>
   )
