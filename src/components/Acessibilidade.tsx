@@ -55,12 +55,33 @@ export default function Acessibilidade() {
   return (
     <div className="fixed bottom-5 right-5 z-[100]">
       {aberto && (
-        <div className="mb-3 w-72 rounded-xl border border-zinc-700 bg-zinc-900 p-4 text-white shadow-2xl">
-          <h3 className="mb-4 text-base font-bold">
-            Acessibilidade
-          </h3>
+        <div
+          className={`mb-3 w-72 rounded-xl border p-4 shadow-2xl transition-colors ${
+            tema === 'dark'
+              ? 'border-zinc-700 bg-zinc-900 text-white'
+              : 'border-slate-200 bg-white text-slate-900'
+          }`}
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-base font-bold">
+              Acessibilidade
+            </h3>
 
-          <p className="mb-2 text-sm text-zinc-400">
+            <button
+              type="button"
+              onClick={() => setAberto(false)}
+              aria-label="Fechar opções de acessibilidade"
+              className="rounded-md px-2 py-1 text-lg hover:bg-black/10"
+            >
+              ×
+            </button>
+          </div>
+
+          <p
+            className={`mb-2 text-sm ${
+              tema === 'dark' ? 'text-zinc-400' : 'text-slate-500'
+            }`}
+          >
             Tema da interface
           </p>
 
@@ -69,10 +90,10 @@ export default function Acessibilidade() {
               type="button"
               onClick={() => alterarTema('dark')}
               aria-pressed={tema === 'dark'}
-              className={`rounded-lg border p-3 text-sm ${
+              className={`rounded-lg border p-3 text-sm font-semibold ${
                 tema === 'dark'
-                  ? 'border-blue-500 bg-blue-600'
-                  : 'border-zinc-700 bg-zinc-800'
+                  ? 'border-blue-500 bg-blue-600 text-white'
+                  : 'border-slate-300 bg-slate-100 text-slate-800'
               }`}
             >
               🌙 Escuro
@@ -82,17 +103,21 @@ export default function Acessibilidade() {
               type="button"
               onClick={() => alterarTema('light')}
               aria-pressed={tema === 'light'}
-              className={`rounded-lg border p-3 text-sm ${
+              className={`rounded-lg border p-3 text-sm font-semibold ${
                 tema === 'light'
-                  ? 'border-blue-500 bg-blue-600'
-                  : 'border-zinc-700 bg-zinc-800'
+                  ? 'border-blue-500 bg-blue-600 text-white'
+                  : 'border-slate-300 bg-slate-100 text-slate-800'
               }`}
             >
               ☀️ Claro
             </button>
           </div>
 
-          <div className="mt-4 border-t border-zinc-700 pt-4">
+          <div
+            className={`mt-4 border-t pt-4 ${
+              tema === 'dark' ? 'border-zinc-700' : 'border-slate-200'
+            }`}
+          >
             <label className="flex cursor-pointer items-center justify-between gap-3">
               <span className="text-sm font-semibold">
                 Texto em negrito
@@ -107,7 +132,11 @@ export default function Acessibilidade() {
             </label>
           </div>
 
-          <div className="mt-4 border-t border-zinc-700 pt-4">
+          <div
+            className={`mt-4 border-t pt-4 ${
+              tema === 'dark' ? 'border-zinc-700' : 'border-slate-200'
+            }`}
+          >
             <p className="mb-3 text-sm font-semibold">
               Tamanho do texto
             </p>
@@ -119,8 +148,10 @@ export default function Acessibilidade() {
                 aria-pressed={tamanhoFonte === 'normal'}
                 className={`rounded-lg border p-2 text-xs ${
                   tamanhoFonte === 'normal'
-                    ? 'border-blue-500 bg-blue-600'
-                    : 'border-zinc-700 bg-zinc-800'
+                    ? 'border-blue-500 bg-blue-600 text-white'
+                    : tema === 'dark'
+                      ? 'border-zinc-700 bg-zinc-800 text-white'
+                      : 'border-slate-300 bg-slate-100 text-slate-800'
                 }`}
               >
                 Normal
@@ -132,8 +163,10 @@ export default function Acessibilidade() {
                 aria-pressed={tamanhoFonte === 'grande'}
                 className={`rounded-lg border p-2 text-sm ${
                   tamanhoFonte === 'grande'
-                    ? 'border-blue-500 bg-blue-600'
-                    : 'border-zinc-700 bg-zinc-800'
+                    ? 'border-blue-500 bg-blue-600 text-white'
+                    : tema === 'dark'
+                      ? 'border-zinc-700 bg-zinc-800 text-white'
+                      : 'border-slate-300 bg-slate-100 text-slate-800'
                 }`}
               >
                 Grande
@@ -145,8 +178,10 @@ export default function Acessibilidade() {
                 aria-pressed={tamanhoFonte === 'muito-grande'}
                 className={`rounded-lg border p-2 text-base ${
                   tamanhoFonte === 'muito-grande'
-                    ? 'border-blue-500 bg-blue-600'
-                    : 'border-zinc-700 bg-zinc-800'
+                    ? 'border-blue-500 bg-blue-600 text-white'
+                    : tema === 'dark'
+                      ? 'border-zinc-700 bg-zinc-800 text-white'
+                      : 'border-slate-300 bg-slate-100 text-slate-800'
                 }`}
               >
                 Maior

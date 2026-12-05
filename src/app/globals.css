@@ -1,11 +1,16 @@
 
 @import "tailwindcss";
 
+/* ========================================
+   VARIÁVEIS GLOBAIS
+======================================== */
+
 :root {
   --background: #0a0a0a;
   --foreground: #ededed;
   --surface: #18181b;
   --border: #3f3f46;
+  --font-base: 16px;
 }
 
 html[data-theme="dark"] {
@@ -16,11 +21,15 @@ html[data-theme="dark"] {
 }
 
 html[data-theme="light"] {
-  --background: #f4f4f5;
+  --background: #f4f6fa;
   --foreground: #18181b;
   --surface: #ffffff;
-  --border: #d4d4d8;
+  --border: #d4d8e0;
 }
+
+/* ========================================
+   TAILWIND
+======================================== */
 
 @theme inline {
   --color-background: var(--background);
@@ -29,79 +38,187 @@ html[data-theme="light"] {
   --font-mono: var(--font-geist-mono);
 }
 
+/* ========================================
+   CONFIGURAÇÕES GERAIS
+======================================== */
+
+html {
+  font-size: var(--font-base);
+  scroll-behavior: smooth;
+}
+
 body {
+  min-height: 100%;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Acessibilidade: texto em negrito */
-/* Acessibilidade: negrito reforçado */
-html[data-bold="true"] body,
-html[data-bold="true"] body button,
-html[data-bold="true"] body input,
-html[data-bold="true"] body textarea,
-html[data-bold="true"] body select,
-html[data-bold="true"] body label,
-html[data-bold="true"] body p,
-html[data-bold="true"] body span,
-html[data-bold="true"] body a,
-html[data-bold="true"] body h1,
-html[data-bold="true"] body h2,
-html[data-bold="true"] body h3,
-html[data-bold="true"] body h4 {
-  font-weight: 800 !important;
+button {
+  cursor: pointer;
 }
 
-
-/* Ajustes dos componentes para o tema claro */
-html[data-theme="light"] .bg-zinc-950,
-html[data-theme="light"] .bg-zinc-900,
-html[data-theme="light"] .bg-zinc-800 {
-  background-color: #ffffff !important;
+:focus-visible {
+  outline: 3px solid #f97316;
+  outline-offset: 3px;
 }
 
-html[data-theme="light"] .bg-zinc-700 {
-  background-color: #e4e4e7 !important;
+/* ========================================
+   ACESSIBILIDADE: NEGRITO
+======================================== */
+
+html[data-bold="true"] body {
+  font-weight: 700;
 }
 
-html[data-theme="light"] .bg-zinc-600 {
-  background-color: #d4d4d8 !important;
-}
+/* ========================================
+   ACESSIBILIDADE: TAMANHO DA FONTE
+======================================== */
 
-html[data-theme="light"] .text-white,
-html[data-theme="light"] .text-zinc-100,
-html[data-theme="light"] .text-zinc-200,
-html[data-theme="light"] .text-zinc-300 {
-  color: #18181b !important;
-}
-
-html[data-theme="light"] .text-zinc-400,
-html[data-theme="light"] .text-zinc-500 {
-  color: #52525b !important;
-}
-
-html[data-theme="light"] .border-zinc-700,
-html[data-theme="light"] .border-zinc-800 {
-  border-color: #d4d4d8 !important;
-}
-
-html[data-theme="light"] input,
-html[data-theme="light"] textarea,
-html[data-theme="light"] select {
-  color: #18181b;
-}
-
-/* Acessibilidade: tamanho da fonte */
 html[data-font-size="normal"] {
-  font-size: 16px;
+  --font-base: 16px;
 }
 
 html[data-font-size="grande"] {
-  font-size: 18px;
+  --font-base: 18px;
 }
 
 html[data-font-size="muito-grande"] {
-  font-size: 20px;
+  --font-base: 20px;
+}
+
+/* ========================================
+   LOGIN: PAINEL DA MARCA
+======================================== */
+
+.login-painel-marca {
+  background-color: #092957;
+  color: #ffffff;
+}
+
+.login-painel-marca span,
+.login-painel-marca p {
+  color: #ffffff;
+}
+
+.login-painel-marca .text-orange-500 {
+  color: #f97316;
+}
+
+/* ========================================
+   LOGIN: PAINEL DO FORMULÁRIO
+======================================== */
+
+/* Tema escuro */
+
+html[data-theme="dark"] .login-painel-formulario {
+  background-color: #172334 !important;
+  color: #ededed;
+}
+
+html[data-theme="dark"] .login-painel-formulario h1,
+html[data-theme="dark"] .login-painel-formulario label,
+html[data-theme="dark"] .login-painel-formulario button:not(.login-botao-entrar) {
+  color: #e5e7eb;
+}
+
+html[data-theme="dark"] .login-painel-formulario p {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .login-painel-formulario input:not([type="checkbox"]) {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .login-painel-formulario input::placeholder {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .login-painel-formulario form > div > div {
+  background-color: #26374d;
+  border-color: #475569;
+}
+
+html[data-theme="dark"] .login-painel-formulario svg {
+  color: #cbd5e1;
+}
+
+/* Tema claro */
+
+html[data-theme="light"] .login-painel-formulario {
+  background-color: #f5f8fc !important;
+  color: #18181b;
+}
+
+html[data-theme="light"] .login-painel-formulario h1,
+html[data-theme="light"] .login-painel-formulario label,
+html[data-theme="light"] .login-painel-formulario button:not(.login-botao-entrar) {
+  color: #092957;
+}
+
+html[data-theme="light"] .login-painel-formulario p {
+  color: #52525b;
+}
+
+html[data-theme="light"] .login-painel-formulario form > div > div {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+}
+
+html[data-theme="light"] .login-painel-formulario input:not([type="checkbox"]) {
+  color: #18181b;
+}
+
+html[data-theme="light"] .login-painel-formulario input::placeholder {
+  color: #94a3b8;
+}
+
+html[data-theme="light"] .login-painel-formulario svg {
+  color: #092957;
+}
+
+/* ========================================
+   LOGIN: BOTÃO ENTRAR
+======================================== */
+
+.login-botao-entrar {
+  background-color: #092957;
+  color: #ffffff !important;
+}
+
+.login-botao-entrar:hover {
+  background-color: #123d78;
+}
+
+.login-botao-entrar span {
+  color: #ffffff !important;
+}
+
+/* ========================================
+   LOGIN: TRANSIÇÕES
+======================================== */
+
+.login-painel-marca,
+.login-painel-formulario,
+.login-painel-formulario form > div > div {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+/* ========================================
+   REDUÇÃO DE ANIMAÇÕES
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
