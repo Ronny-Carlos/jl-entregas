@@ -12,7 +12,6 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
-
   const [perfil, setPerfil] = useState<any>(null)
 
   useEffect(() => {
@@ -36,13 +35,15 @@ export default function DashboardLayout({
           .eq('id', user.id)
           .single()
 
-      if (perfilError || !dadosPerfil || !dadosPerfil.ativo || !dadosPerfil.empresa_id) {
+      if (
+        perfilError ||
+        !dadosPerfil ||
+        !dadosPerfil.ativo ||
+        !dadosPerfil.empresa_id
+      ) {
         await supabase.auth.signOut()
 
-        if (ativo) {
-          router.replace('/login')
-        }
-
+        if (ativo) router.replace('/login')
         return
       }
 
@@ -56,16 +57,11 @@ export default function DashboardLayout({
       if (empresaError || !empresa || !empresa.ativo) {
         await supabase.auth.signOut()
 
-        if (ativo) {
-          router.replace('/login')
-        }
-
+        if (ativo) router.replace('/login')
         return
       }
 
-      if (ativo) {
-        setPerfil(dadosPerfil)
-      }
+      if (ativo) setPerfil(dadosPerfil)
     }
 
     verificarAcesso()
@@ -89,13 +85,13 @@ export default function DashboardLayout({
   }
 
   return (
-    <main className="flex min-h-screen bg-zinc-900 text-white">
+    <main className="flex min-h-screen flex-col bg-zinc-900 text-white md:flex-row">
       <MenuLateral
         nome={perfil.nome}
         cargo={perfil.cargo}
       />
 
-      <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+      <div className="min-w-0 flex-1 p-3 sm:p-5 lg:p-8">
         {children}
       </div>
     </main>

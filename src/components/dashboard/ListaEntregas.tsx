@@ -449,11 +449,10 @@ export default function ListaEntregas({
               return (
                 <label
                   key={status}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 transition ${
-                    selecionado
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 transition ${selecionado
                       ? 'border-blue-500 bg-blue-500/10 text-white'
                       : 'border-zinc-700 bg-zinc-800 text-zinc-300 hover:border-zinc-500'
-                  }`}
+                    }`}
                 >
                   <input
                     type="radio"
@@ -540,15 +539,25 @@ export default function ListaEntregas({
   // Lista de entregas
   return (
     <section className="min-w-0 w-full rounded-2xl border border-zinc-700 bg-zinc-800 p-4 shadow-xl sm:p-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold">Entregas cadastradas</h2>
-          <p className="mt-1 text-sm text-zinc-400">
+      {/* CABEÇALHO DA LISTA DE ENTREGAS */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold text-white sm:text-2xl">
+            Entregas cadastradas
+          </h2>
+          <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
             Consulte e acompanhe os pedidos.
           </p>
         </div>
 
-        <div className="rounded-xl bg-zinc-900 px-4 py-3">
+        {/* Contador compacto no celular */}
+        <div className="shrink-0 rounded-lg bg-zinc-900 px-3 py-2 md:hidden">
+          <p className="text-[10px] text-zinc-400">Total</p>
+          <p className="text-lg font-bold text-white">{entregas.length}</p>
+        </div>
+
+        {/* Cartão original no computador */}
+        <div className="hidden rounded-xl bg-zinc-900 px-4 py-3 md:block">
           <p className="text-xs text-zinc-400">Total de entregas</p>
           <p className="text-2xl font-bold">{entregas.length}</p>
         </div>
@@ -599,63 +608,80 @@ export default function ListaEntregas({
       </div>
 
       {/* Cartões das entregas */}
-      <div className="flex max-h-[650px] flex-col gap-3 overflow-y-auto pr-1">
+
+      {/* Cartões das entregas */}
+      <div className="flex flex-col gap-4 overflow-y-visible pr-1 md:max-h-[650px] md:overflow-y-auto">
         {entregasFiltradas.map((entrega) => (
           <button
             key={entrega.id}
             onClick={() => setEntregaSelecionada(entrega)}
-            className="w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 p-4 text-left transition hover:border-blue-500 hover:bg-zinc-900/70"
+            className="w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 p-4 text-left transition hover:border-blue-500 hover:bg-zinc-900/70 sm:p-5"
           >
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            {/* Cliente e status */}
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className="text-xs uppercase tracking-wider text-zinc-500">
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-400">
                   Cliente
                 </p>
 
-                <p className="mt-1 break-words font-bold text-white [overflow-wrap:anywhere]">
+                <p className="mt-1 break-words text-base font-bold text-white sm:text-lg [overflow-wrap:anywhere]">
                   {entrega.cliente || 'Cliente não informado'}
                 </p>
-
-                {entrega.telefone && (
-                  <p className="mt-1 break-words text-sm text-zinc-400 [overflow-wrap:anywhere]">
-                    Telefone: {entrega.telefone}
-                  </p>
-                )}
-
-                {entrega.produto && (
-                  <p className="mt-1 break-words text-sm text-zinc-400 [overflow-wrap:anywhere]">
-                    {entrega.produto}
-                  </p>
-                )}
-
-                {entrega.created_at && (
-                  <p className="mt-2 text-xs text-zinc-500">
-                    Cadastro: {new Date(entrega.created_at).toLocaleString('pt-BR')}
-                  </p>
-                )}
               </div>
 
-              <StatusEntrega status={entrega.status} />
+              <div className="self-start">
+                <StatusEntrega status={entrega.status} />
+              </div>
             </div>
 
-            <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-800 pt-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-3">
-                <p className="min-w-0 break-words text-sm text-zinc-400 [overflow-wrap:anywhere]">
-                  Venda:{' '}
-                  <span className="font-semibold text-zinc-200">
-                    {entrega.codigo_pedido || 'Sem código'}
-                  </span>
+            {/* Informações adicionais */}
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-zinc-800 pt-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <p className="text-xs text-zinc-500">Telefone</p>
+                <p className="mt-1 break-words text-sm text-zinc-300">
+                  {entrega.telefone || 'Não informado'}
                 </p>
-
-                {entrega.arquivo_venda_path && (
-                  <span className="text-xs font-medium text-green-400">
-                    <span aria-hidden="true">📎 </span>
-                    Documento anexado
-                  </span>
-                )}
               </div>
 
-              <span className="shrink-0 text-sm font-semibold text-blue-400">
+              <div className="min-w-0">
+                <p className="text-xs text-zinc-500">Código da venda</p>
+                <p className="mt-1 break-words text-sm font-semibold text-zinc-200 [overflow-wrap:anywhere]">
+                  {entrega.codigo_pedido || 'Sem código'}
+                </p>
+              </div>
+
+              {entrega.produto && (
+                <div className="min-w-0 sm:col-span-2">
+                  <p className="text-xs text-zinc-500">Produto</p>
+                  <p className="mt-1 break-words text-sm text-zinc-300">
+                    {entrega.produto}
+                  </p>
+                </div>
+              )}
+
+              {entrega.created_at && (
+                <div className="min-w-0">
+                  <p className="text-xs text-zinc-500">Data do cadastro</p>
+                  <p className="mt-1 text-sm text-zinc-300">
+                    {new Date(entrega.created_at).toLocaleString('pt-BR')}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Documento e acesso aos detalhes */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 pt-3">
+              {entrega.arquivo_venda_path ? (
+                <span className="text-xs font-medium text-green-400">
+                  📎 Documento anexado
+                </span>
+              ) : (
+                <span className="text-xs text-zinc-500">
+                  Sem documento anexado
+                </span>
+              )}
+
+              <span className="text-sm font-bold text-blue-400">
                 Ver detalhes →
               </span>
             </div>
@@ -673,6 +699,7 @@ export default function ListaEntregas({
           </div>
         )}
       </div>
+
     </section>
   )
 }

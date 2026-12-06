@@ -1,5 +1,4 @@
 'use client'
-
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast, { Toaster } from 'react-hot-toast'
@@ -464,113 +463,149 @@ export default function Home() {
       <Toaster position="top-right" />
 
       <div className="mx-auto max-w-7xl p-4 md:p-8">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold md:text-5xl">
-              {nomeEmpresa || '4RP Entregas'} 🚚
+
+        {/* CABEÇALHO DO DASHBOARD */}
+        <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-zinc-700 bg-zinc-800 p-3 shadow-lg sm:p-4 md:flex-row md:items-center md:justify-between md:gap-5 md:p-6">
+
+          {/* IDENTIFICAÇÃO DA EMPRESA */}
+          <div className="min-w-0">
+            <p className="mb-1 text-[10px] font-semibold tracking-wider text-blue-400 sm:text-xs">
+              PAINEL DE CONTROLE
+            </p>
+
+            <h1 className="break-words text-lg font-bold leading-tight text-white sm:text-xl md:text-3xl">
+              {nomeEmpresa || '4RP Entregas'}
             </h1>
 
-            <p className="mt-2 text-zinc-400">
-              Cargo: {perfil?.cargo}
+            <p className="mt-1 text-xs text-zinc-400 sm:text-sm">
+              Gerenciamento e acompanhamento de entregas
             </p>
           </div>
 
-          {perfil?.cargo !== 'entregador' && (
-            <button
-              onClick={() => setModalNovaEntrega(true)}
-              className="rounded-xl bg-green-600 px-5 py-3 font-bold text-white transition hover:bg-green-700"
-            >
-              + Nova entrega
-            </button>
-          )}
-        </div>
+          {/* USUÁRIO E AÇÃO */}
+          <div className="flex min-w-0 items-center justify-between gap-2 sm:gap-3 md:justify-end">
 
-        <CardsDashboard entregas={entregas} />
+            <div className="min-w-0 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2">
+              <p className="text-[10px] text-zinc-400 sm:text-xs">
+                Usuário conectado
+              </p>
 
-        <ListaEntregas
-          entregas={entregas}
-          pesquisa={pesquisa}
-          setPesquisa={setPesquisa}
-          perfil={perfil}
-          atualizarStatus={atualizarStatus}
+              <p className="truncate text-xs font-bold text-white sm:text-sm">
+                {perfil?.nome || 'Usuário'}
+              </p>
 
-          editarEntrega={(entrega) => {
-            setEntregaSelecionada(entrega)
-            setNovoCliente(entrega.cliente || '')
-            setNovoTelefone(entrega.telefone || '')
-            setNovoEndereco(entrega.endereco || '')
-            setNovoCodigoPedido(entrega.codigo_pedido || '')
-            setNovaObservacao(entrega.observacao || '')
-            setNovoArquivoVenda(null)
-            setModalEditar(true)
-          }}
-          excluirEntrega={(entrega) => {
-            setEntregaSelecionada(entrega)
-            setModalExcluir(true)
-          }}
-        />
-      </div>
+              <p className="text-[10px] capitalize text-blue-400 sm:text-xs">
+                {perfil?.cargo}
+              </p>
+            </div>
 
-      {modalNovaEntrega && perfil?.cargo !== 'entregador' && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          onClick={() => setModalNovaEntrega(false)}
-        >
-          <div
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setModalNovaEntrega(false)}
-              className="absolute right-4 top-4 z-10 rounded-lg bg-zinc-700 px-3 py-2 text-sm font-bold text-white hover:bg-zinc-600"
-            >
-              ✕ Fechar
-            </button>
+            {perfil?.cargo !== 'entregador' && (
+              <button
+                onClick={() => setModalNovaEntrega(true)}
+                className="shrink-0 rounded-lg bg-green-600 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-green-700 sm:px-4 sm:text-sm md:px-5 md:py-3"
+              >
+                + Nova entrega
+              </button>
+            )}
 
-            <FormEntrega
-              cliente={cliente}
-              telefone={telefone}
-              endereco={endereco}
-              codigoPedido={codigoPedido}
-              observacao={observacao}
-              arquivoVenda={arquivoVenda}
-              setCliente={setCliente}
-              setTelefone={setTelefone}
-              setEndereco={setEndereco}
-              setCodigoPedido={setCodigoPedido}
-              setObservacao={setObservacao}
-              setArquivoVenda={setArquivoVenda}
-              cadastrarEntrega={cadastrarEntrega}
-            />
           </div>
         </div>
-      )}
 
-      <ModalExcluirEntrega
-        modalExcluir={modalExcluir}
-        setModalExcluir={setModalExcluir}
-        setEntregaSelecionada={setEntregaSelecionada}
-        excluirEntrega={excluirEntrega}
+      
+      {/* INDICADORES */}
+      <CardsDashboard entregas={entregas} />
+
+      {/* LISTA DE ENTREGAS */}
+      <ListaEntregas
+        entregas={entregas}
+        pesquisa={pesquisa}
+        setPesquisa={setPesquisa}
+        perfil={perfil}
+        atualizarStatus={atualizarStatus}
+        editarEntrega={(entrega) => {
+          setEntregaSelecionada(entrega)
+          setNovoCliente(entrega.cliente || '')
+          setNovoTelefone(entrega.telefone || '')
+          setNovoEndereco(entrega.endereco || '')
+          setNovoCodigoPedido(entrega.codigo_pedido || '')
+          setNovaObservacao(entrega.observacao || '')
+          setNovoArquivoVenda(null)
+          setModalEditar(true)
+        }}
+        excluirEntrega={(entrega) => {
+          setEntregaSelecionada(entrega)
+          setModalExcluir(true)
+        }}
       />
-      <ModalEditarEntrega
-        modalEditar={modalEditar}
-        entregaSelecionada={entregaSelecionada}
-        novoCliente={novoCliente}
-        novoTelefone={novoTelefone}
-        novoEndereco={novoEndereco}
-        novoCodigoPedido={novoCodigoPedido}
-        novaObservacao={novaObservacao}
-        novoArquivoVenda={novoArquivoVenda}
-        setNovoCliente={setNovoCliente}
-        setNovoTelefone={setNovoTelefone}
-        setNovoEndereco={setNovoEndereco}
-        setNovoCodigoPedido={setNovoCodigoPedido}
-        setNovaObservacao={setNovaObservacao}
-        setNovoArquivoVenda={setNovoArquivoVenda}
-        setModalEditar={setModalEditar}
-        setEntregaSelecionada={setEntregaSelecionada}
-        editarEntrega={editarEntrega}
-      />
-    </main>
+
+    </div>
+
+      {/* MODAL DE NOVA ENTREGA */ }
+  {
+    modalNovaEntrega && perfil?.cargo !== 'entregador' && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        onClick={() => setModalNovaEntrega(false)}
+      >
+        <div
+          className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => setModalNovaEntrega(false)}
+            className="absolute right-4 top-4 z-10 rounded-lg bg-zinc-700 px-3 py-2 text-sm font-bold text-white hover:bg-zinc-600"
+          >
+            ✕ Fechar
+          </button>
+
+          <FormEntrega
+            cliente={cliente}
+            telefone={telefone}
+            endereco={endereco}
+            codigoPedido={codigoPedido}
+            observacao={observacao}
+            arquivoVenda={arquivoVenda}
+            setCliente={setCliente}
+            setTelefone={setTelefone}
+            setEndereco={setEndereco}
+            setCodigoPedido={setCodigoPedido}
+            setObservacao={setObservacao}
+            setArquivoVenda={setArquivoVenda}
+            cadastrarEntrega={cadastrarEntrega}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  {/* MODAL DE EXCLUSÃO */ }
+  <ModalExcluirEntrega
+    modalExcluir={modalExcluir}
+    setModalExcluir={setModalExcluir}
+    setEntregaSelecionada={setEntregaSelecionada}
+    excluirEntrega={excluirEntrega}
+  />
+
+  {/* MODAL DE EDIÇÃO */ }
+  <ModalEditarEntrega
+    modalEditar={modalEditar}
+    entregaSelecionada={entregaSelecionada}
+    novoCliente={novoCliente}
+    novoTelefone={novoTelefone}
+    novoEndereco={novoEndereco}
+    novoCodigoPedido={novoCodigoPedido}
+    novaObservacao={novaObservacao}
+    novoArquivoVenda={novoArquivoVenda}
+    setNovoCliente={setNovoCliente}
+    setNovoTelefone={setNovoTelefone}
+    setNovoEndereco={setNovoEndereco}
+    setNovoCodigoPedido={setNovoCodigoPedido}
+    setNovaObservacao={setNovaObservacao}
+    setNovoArquivoVenda={setNovoArquivoVenda}
+    setModalEditar={setModalEditar}
+    setEntregaSelecionada={setEntregaSelecionada}
+    editarEntrega={editarEntrega}
+  />
+    </main >
   )
 }
