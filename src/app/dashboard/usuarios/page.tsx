@@ -1,27 +1,31 @@
+
 'use client'
 
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import toast, { Toaster } from 'react-hot-toast'
 
+type Cargo = 'master' | 'vendedor' | 'entregador'
+
 type Usuario = {
   id: string
   nome: string
   email: string
-  cargo: 'master' | 'vendedor' | 'entregador'
+  cargo: Cargo
   ativo: boolean
 }
 
 export default function UsuariosPage() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([])
   const [carregando, setCarregando] = useState(true)
+  const [salvandoStatus, setSalvandoStatus] = useState(false)
 
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [cargo, setCargo] = useState('vendedor')
-
+  const [cargo, setCargo] = useState<Cargo>('vendedor')
   const [pesquisa, setPesquisa] = useState('')
+  const [usuarioPendente, setUsuarioPendente] = useState<Usuario | null>(null)
 
   useEffect(() => {
     iniciar()
@@ -50,7 +54,6 @@ export default function UsuariosPage() {
     }
 
     await buscarUsuarios()
-
     setCarregando(false)
   }
 
@@ -68,76 +71,80 @@ export default function UsuariosPage() {
     setUsuarios((data as Usuario[]) || [])
   }
 
-  
-async function criarUsuario() {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
+  async function criarUsuario() {
+    if (!nome.trim() || !email.trim() || !senha.trim()) {
+      toast.error('Preencha todos os campos.')
+      return
+    }
 
-  if (!session) {
-    toast.error('Sua sessão expirou. Faça login novamente.')
-    return
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
+    if (!session) {
+      toast.error('Sua sessão expirou. Faça login novamente.')
+      return
+    }
+
+    const response = await fetch('/api/criar-usuario', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({
+        nome,
+        email,
+        senha,
+        cargo,
+      }),
+    })
+
+    const resultado = await response.json()
+
+    if (!response.ok) {
+      toast.error(resultado.error || 'Erro ao criar usuário.')
+      return
+    }
+
+    toast.success('Usuário criado!')
+
+    setNome('')
+    setEmail('')
+    setSenha('')
+    setCargo('vendedor')
+
+    await buscarUsuarios()
   }
 
-  const response = await fetch('/api/criar-usuario', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({
-      nome,
-      email,
-      senha,
-      cargo,
-    }),
-  })
+  async function confirmarAlteracaoStatus() {
+    if (!usuarioPendente || salvandoStatus) return
 
-  const resultado = await response.json()
+    setSalvandoStatus(true)
 
-  if (!response.ok) {
-    toast.error(resultado.error || 'Erro ao criar usuário.')
-    return
-  }
+    const usuario = usuarioPendente
 
-  toast.success('Usuário criado!')
-
-  setNome('')
-  setEmail('')
-  setSenha('')
-  setCargo('vendedor')
-
-  await buscarUsuarios()
-}
-
-  async function alterarStatus(id: string, ativo: boolean) {
     const { error } = await supabase
       .from('perfis')
-      .update({
-        ativo: !ativo,
-      })
-      .eq('id', id)
+      .update({ ativo: !usuario.ativo })
+      .eq('id', usuario.id)
 
     if (error) {
       toast.error(error.message)
+      setSalvandoStatus(false)
       return
     }
 
     toast.success(
-      ativo ? 'Usuário desativado!' : 'Usuário ativado!'
+      usuario.ativo
+        ? 'Usuário desativado!'
+        : 'Usuário ativado!'
     )
 
-    buscarUsuarios()
-  }
+    setUsuarioPendente(null)
+    setSalvandoStatus(false)
 
-    if (carregando) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-900 text-white">
-        <h1 className="text-3xl font-bold">
-          Carregando...
-        </h1>
-      </main>
-    )
+    await buscarUsuarios()
   }
 
   const usuariosFiltrados = usuarios.filter((usuario) => {
@@ -150,94 +157,90 @@ async function criarUsuario() {
     )
   })
 
+  const cardClass =
+    'rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5'
+
+  const inputClass =
+    'w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-[var(--foreground)] outline-none focus:border-blue-500'
+
+  if (carregando) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[var(--background)] text-[var(--foreground)]">
+        <h1 className="text-2xl font-bold">Carregando...</h1>
+      </main>
+    )
+  }
+
   return (
-    <main className="min-h-screen bg-zinc-900 p-8 text-white">
+    <main className="min-h-screen bg-[var(--background)] p-4 text-[var(--foreground)] sm:p-8">
       <Toaster position="top-right" />
 
       <div className="mx-auto max-w-6xl">
-
-        <div className="mb-8 flex items-center justify-between">
-
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-bold">
+            <h1 className="text-3xl font-bold sm:text-4xl">
               Usuários
             </h1>
 
-            <p className="text-zinc-400 mt-2">
+            <p className="mt-2 opacity-70">
               Painel administrativo
             </p>
           </div>
 
           <button
             onClick={() => (window.location.href = '/dashboard')}
-            className="rounded-lg bg-zinc-700 px-5 py-2 font-bold hover:bg-zinc-600 transition"
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-5 py-2 font-bold transition hover:opacity-80"
           >
             Voltar
           </button>
-
         </div>
 
-        <div className="mb-8 grid gap-4 md:grid-cols-4">
-
-          <div className="rounded-xl bg-zinc-800 p-5">
-            <p className="text-sm text-zinc-400">
-              Total
-            </p>
-
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+          <div className={cardClass}>
+            <p className="text-sm opacity-70">Total</p>
             <h2 className="mt-2 text-3xl font-bold">
               {usuarios.length}
             </h2>
           </div>
 
-          <div className="rounded-xl bg-zinc-800 p-5">
-            <p className="text-sm text-zinc-400">
-              Masters
-            </p>
-
+          <div className={cardClass}>
+            <p className="text-sm opacity-70">Masters</p>
             <h2 className="mt-2 text-3xl font-bold">
-              {usuarios.filter(u => u.cargo === 'master').length}
+              {usuarios.filter((u) => u.cargo === 'master').length}
             </h2>
           </div>
 
-          <div className="rounded-xl bg-zinc-800 p-5">
-            <p className="text-sm text-zinc-400">
-              Vendedores
-            </p>
-
+          <div className={cardClass}>
+            <p className="text-sm opacity-70">Vendedores</p>
             <h2 className="mt-2 text-3xl font-bold">
-              {usuarios.filter(u => u.cargo === 'vendedor').length}
+              {usuarios.filter((u) => u.cargo === 'vendedor').length}
             </h2>
           </div>
 
-          <div className="rounded-xl bg-zinc-800 p-5">
-            <p className="text-sm text-zinc-400">
-              Entregadores
-            </p>
-
+          <div className={cardClass}>
+            <p className="text-sm opacity-70">Entregadores</p>
             <h2 className="mt-2 text-3xl font-bold">
-              {usuarios.filter(u => u.cargo === 'entregador').length}
+              {usuarios.filter((u) => u.cargo === 'entregador').length}
             </h2>
           </div>
-
         </div>
 
-        <div className="mb-8 rounded-2xl bg-zinc-800 p-6">
-
+        <section className="mb-8 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
           <h2 className="mb-6 text-2xl font-bold">
             Criar usuário
           </h2>
 
           <div className="grid gap-4 md:grid-cols-2">
-
             <input
-              className="rounded-lg border border-zinc-700 bg-zinc-900 p-3"
+              className={inputClass}
               placeholder="Nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
             />
 
             <input
-              className="rounded-lg border border-zinc-700 bg-zinc-900 p-3"
+              type="email"
+              className={inputClass}
               placeholder="E-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -245,104 +248,90 @@ async function criarUsuario() {
 
             <input
               type="password"
-              className="rounded-lg border border-zinc-700 bg-zinc-900 p-3"
+              className={inputClass}
               placeholder="Senha"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
             />
 
             <select
-              className="rounded-lg border border-zinc-700 bg-zinc-900 p-3"
+              className={inputClass}
               value={cargo}
-              onChange={(e) => setCargo(e.target.value)}
+              onChange={(e) => setCargo(e.target.value as Cargo)}
             >
               <option value="vendedor">Vendedor</option>
               <option value="entregador">Entregador</option>
               <option value="master">Master</option>
             </select>
-
           </div>
 
           <button
             onClick={criarUsuario}
-            className="mt-6 rounded-lg bg-green-600 px-6 py-3 font-bold hover:bg-green-700"
+            className="mt-6 rounded-lg bg-green-600 px-6 py-3 font-bold text-white transition hover:bg-green-700"
           >
             Criar usuário
           </button>
+        </section>
 
-        </div>
-
-        <div className="rounded-2xl bg-zinc-800 p-6">
-
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
           <h2 className="mb-6 text-2xl font-bold">
             Usuários cadastrados
           </h2>
 
           <input
-            className="mb-6 w-full rounded-lg border border-zinc-700 bg-zinc-900 p-3"
+            className={`${inputClass} mb-6`}
             placeholder="Pesquisar usuário..."
             value={pesquisa}
             onChange={(e) => setPesquisa(e.target.value)}
           />
 
           <div className="flex flex-col gap-4">
-
-                      {usuariosFiltrados.map((usuario) => (
+            {usuariosFiltrados.map((usuario) => (
               <div
                 key={usuario.id}
-                className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-700 bg-zinc-900 p-4 md:flex-row md:items-center"
+                className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4 md:flex-row md:items-center"
               >
                 <div className="flex items-center gap-4">
-
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-lg font-bold">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-600 text-lg font-bold text-white">
                     {usuario.nome?.charAt(0).toUpperCase()}
                   </div>
 
                   <div>
-
                     <p className="text-lg font-bold">
                       {usuario.nome}
                     </p>
 
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm opacity-70">
                       {usuario.email || 'Sem e-mail'}
                     </p>
 
                     <div className="mt-2 flex flex-wrap gap-2">
-
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-bold ${
                           usuario.cargo === 'master'
-                            ? 'bg-red-600'
+                            ? 'bg-red-600 text-white'
                             : usuario.cargo === 'vendedor'
-                            ? 'bg-blue-600'
-                            : 'bg-yellow-500 text-black'
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-yellow-500 text-black'
                         }`}
                       >
                         {usuario.cargo.toUpperCase()}
                       </span>
 
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${
-                          usuario.ativo
-                            ? 'bg-green-600'
-                            : 'bg-zinc-600'
+                        className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
+                          usuario.ativo ? 'bg-green-600' : 'bg-zinc-600'
                         }`}
                       >
                         {usuario.ativo ? 'ATIVO' : 'INATIVO'}
                       </span>
-
                     </div>
-
                   </div>
-
                 </div>
 
                 <button
-                  onClick={() =>
-                    alterarStatus(usuario.id, usuario.ativo)
-                  }
-                  className={`rounded-lg px-5 py-2 font-bold transition ${
+                  onClick={() => setUsuarioPendente(usuario)}
+                  className={`rounded-lg px-5 py-2 font-bold text-white transition ${
                     usuario.ativo
                       ? 'bg-red-600 hover:bg-red-700'
                       : 'bg-green-600 hover:bg-green-700'
@@ -350,16 +339,84 @@ async function criarUsuario() {
                 >
                   {usuario.ativo ? 'Desativar' : 'Ativar'}
                 </button>
-
               </div>
             ))}
 
+            {usuariosFiltrados.length === 0 && (
+              <p className="py-6 text-center opacity-70">
+                Nenhum usuário encontrado.
+              </p>
+            )}
           </div>
-
-        </div>
-
+        </section>
       </div>
 
+      {usuarioPendente && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={() => {
+            if (!salvandoStatus) setUsuarioPendente(null)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-confirmacao"
+            className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--foreground)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-5 flex items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-2xl font-bold text-amber-500">
+                !
+              </div>
+
+              <div>
+                <h2
+                  id="titulo-confirmacao"
+                  className="text-xl font-bold"
+                >
+                  Confirmar{' '}
+                  {usuarioPendente.ativo ? 'desativação' : 'ativação'}
+                </h2>
+
+                <p className="text-sm opacity-70">
+                  Confirmação de segurança
+                </p>
+              </div>
+            </div>
+
+            <p className="mb-6 text-sm leading-relaxed opacity-80">
+              Tem certeza de que deseja{' '}
+              {usuarioPendente.ativo ? 'desativar' : 'ativar'} o usuário{' '}
+              <strong>{usuarioPendente.nome}</strong>?
+            </p>
+
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
+                onClick={() => setUsuarioPendente(null)}
+                disabled={salvandoStatus}
+                className="rounded-lg border border-[var(--border)] px-5 py-2 font-bold transition hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+
+              <button
+                onClick={confirmarAlteracaoStatus}
+                disabled={salvandoStatus}
+                className={`rounded-lg px-5 py-2 font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  usuarioPendente.ativo
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : 'bg-green-600 hover:bg-green-700'
+                }`}
+              >
+                {salvandoStatus
+                  ? 'Aguarde...'
+                  : `Sim, ${usuarioPendente.ativo ? 'desativar' : 'ativar'}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

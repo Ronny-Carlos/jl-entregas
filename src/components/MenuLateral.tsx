@@ -31,26 +31,72 @@ export default function MenuLateral({ nome, cargo }: Props) {
   const linkClass = (rota: string) =>
     `flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
       itemAtivo(rota)
-        ? 'bg-blue-600 text-white shadow-lg shadow-blue-950/30'
-        : 'text-slate-300 hover:bg-white/10 hover:text-white'
+        ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/20'
+        : 'text-gray-700 hover:bg-gray-200 dark:text-gray-300 dark:hover:bg-white/10 dark:hover:text-white'
     }`
+
+  const conteudoMenu = (
+    <>
+      <nav className="flex flex-col gap-2 p-4">
+        <p className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+          Menu principal
+        </p>
+
+        <button
+          onClick={() => navegar('/dashboard')}
+          className={linkClass('/dashboard')}
+        >
+          🏠 Dashboard
+        </button>
+
+        {cargo === 'master' && (
+          <button
+            onClick={() => navegar('/dashboard/usuarios')}
+            className={linkClass('/dashboard/usuarios')}
+          >
+            👥 Usuários
+          </button>
+        )}
+      </nav>
+    </>
+  )
+
+  const rodape = (
+    <div className="border-t border-gray-200 p-4 dark:border-white/10">
+      <div className="mb-3 rounded-xl bg-gray-100 p-3 dark:bg-[#262626]">
+        <p className="truncate font-bold text-gray-900 dark:text-white">
+          {nome || 'Usuário'}
+        </p>
+        <p className="mt-1 text-xs capitalize text-gray-500 dark:text-gray-400">
+          {cargo || 'Perfil'}
+        </p>
+      </div>
+
+      <button
+        onClick={sair}
+        className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-semibold text-red-600 transition hover:bg-red-100 dark:text-red-400 dark:hover:bg-red-500/10"
+      >
+        🚪 Sair do sistema
+      </button>
+    </div>
+  )
 
   return (
     <>
       {/* CABEÇALHO MOBILE */}
-      <header className="flex h-20 shrink-0 items-center justify-between border-b border-white/10 bg-[#092957] px-4 md:hidden">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-4 dark:border-white/10 dark:bg-[#171717] md:hidden">
         <Image
           src="/logo-4rp.png"
           alt="4RP Entregas"
-          width={150}
-          height={65}
+          width={145}
+          height={60}
           priority
-          className="h-auto max-h-16 w-auto object-contain"
+          className="h-auto max-h-12 w-auto object-contain"
         />
 
         <button
           onClick={() => setMenuAberto(!menuAberto)}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-xl text-white"
+          className="rounded-lg bg-gray-100 px-4 py-2 text-xl text-gray-800 transition hover:bg-gray-200 dark:bg-[#262626] dark:text-white dark:hover:bg-[#333333]"
           aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'}
           aria-expanded={menuAberto}
         >
@@ -70,117 +116,53 @@ export default function MenuLateral({ nome, cargo }: Props) {
 
       {/* MENU MOBILE */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col justify-between border-r border-blue-900 bg-[#092957] text-white transition-transform duration-300 md:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col justify-between border-r border-gray-200 bg-white text-gray-900 shadow-2xl transition-transform duration-300 dark:border-white/10 dark:bg-[#171717] dark:text-white md:hidden ${
           menuAberto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div>
-          <div className="flex h-32 items-center justify-center border-b border-white/10 px-5">
+          <div className="flex h-24 items-center justify-between border-b border-gray-200 px-4 dark:border-white/10">
             <Image
               src="/logo-4rp.png"
               alt="4RP Entregas"
-              width={230}
-              height={100}
-              className="h-auto max-h-24 w-auto max-w-full object-contain"
+              width={190}
+              height={80}
+              className="h-auto max-h-16 w-auto max-w-[190px] object-contain"
             />
-          </div>
-
-          <nav className="flex flex-col gap-2 p-4">
-            <p className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-blue-300">
-              Menu principal
-            </p>
 
             <button
-              onClick={() => navegar('/dashboard')}
-              className={linkClass('/dashboard')}
+              onClick={() => setMenuAberto(false)}
+              aria-label="Fechar menu"
+              className="rounded-lg bg-gray-100 px-3 py-2 text-lg text-gray-700 transition hover:bg-gray-200 dark:bg-[#262626] dark:text-gray-300 dark:hover:bg-[#383838]"
             >
-              🏠 Dashboard
+              ✕
             </button>
-
-            {cargo === 'master' && (
-              <button
-                onClick={() => navegar('/dashboard/usuarios')}
-                className={linkClass('/dashboard/usuarios')}
-              >
-                👥 Usuários
-              </button>
-            )}
-          </nav>
-        </div>
-
-        <div className="border-t border-white/10 p-4">
-          <div className="mb-4 rounded-xl bg-white/10 p-3">
-            <p className="truncate font-bold text-white">
-              {nome || 'Usuário'}
-            </p>
-            <p className="mt-1 text-xs capitalize text-blue-200">
-              {cargo || 'Perfil'}
-            </p>
           </div>
 
-          <button
-            onClick={sair}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-semibold text-red-200 transition hover:bg-red-500/20 hover:text-white"
-          >
-            🚪 Sair do sistema
-          </button>
+          {conteudoMenu}
         </div>
+
+        {rodape}
       </aside>
 
       {/* MENU DESKTOP */}
-      <aside className="hidden min-h-screen w-72 shrink-0 flex-col justify-between border-r border-blue-900 bg-[#092957] text-white md:flex">
+      <aside className="hidden min-h-screen w-64 shrink-0 flex-col justify-between border-r border-gray-200 bg-white text-gray-900 dark:border-white/10 dark:bg-[#171717] dark:text-white md:flex">
         <div>
-          <div className="flex h-32 items-center justify-center border-b border-white/10 px-5">
+          <div className="flex h-24 items-center justify-center border-b border-gray-200 px-4 dark:border-white/10">
             <Image
               src="/logo-4rp.png"
               alt="4RP Entregas"
-              width={230}
-              height={100}
+              width={200}
+              height={85}
               priority
-              className="h-auto max-h-24 w-auto max-w-full object-contain"
+              className="h-auto max-h-16 w-auto max-w-full object-contain"
             />
           </div>
 
-          <nav className="flex flex-col gap-2 p-4">
-            <p className="mb-2 px-3 text-xs font-bold uppercase tracking-widest text-blue-300">
-              Menu principal
-            </p>
-
-            <button
-              onClick={() => navegar('/dashboard')}
-              className={linkClass('/dashboard')}
-            >
-              🏠 Dashboard
-            </button>
-
-            {cargo === 'master' && (
-              <button
-                onClick={() => navegar('/dashboard/usuarios')}
-                className={linkClass('/dashboard/usuarios')}
-              >
-                👥 Usuários
-              </button>
-            )}
-          </nav>
+          {conteudoMenu}
         </div>
 
-        <div className="border-t border-white/10 p-4">
-          <div className="mb-4 rounded-xl bg-white/10 p-3">
-            <p className="truncate font-bold text-white">
-              {nome || 'Usuário'}
-            </p>
-            <p className="mt-1 text-xs capitalize text-blue-200">
-              {cargo || 'Perfil'}
-            </p>
-          </div>
-
-          <button
-            onClick={sair}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-semibold text-red-200 transition hover:bg-red-500/20 hover:text-white"
-          >
-            🚪 Sair do sistema
-          </button>
-        </div>
+        {rodape}
       </aside>
     </>
   )

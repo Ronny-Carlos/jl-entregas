@@ -30,15 +30,18 @@ export default function Acessibilidade() {
     setTamanhoFonte(tamanhoInicial)
 
     document.documentElement.dataset.theme = temaInicial
+    document.documentElement.classList.toggle('dark', temaInicial === 'dark')
     document.documentElement.dataset.bold = String(negritoInicial)
     document.documentElement.dataset.fontSize = tamanhoInicial
   }, [])
 
-  function alterarTema(novoTema: Tema) {
-    setTema(novoTema)
-    document.documentElement.dataset.theme = novoTema
-    localStorage.setItem('4rp-tema', novoTema)
-  }
+
+function alterarTema(novoTema: Tema) {
+  setTema(novoTema)
+  document.documentElement.dataset.theme = novoTema
+  document.documentElement.classList.toggle('dark', novoTema === 'dark')
+  localStorage.setItem('4rp-tema', novoTema)
+}
 
   function alterarNegrito(ativado: boolean) {
     setNegrito(ativado)
