@@ -39,14 +39,35 @@ export default function FormEntrega({
   const estiloLabel =
     "mb-2 block text-sm font-semibold text-zinc-200"
 
+  function formatarTelefone(valor: string) {
+    const numeros = valor.replace(/\D/g, '').slice(0, 11)
+
+    if (!numeros) return ''
+
+    if (numeros.length <= 2) {
+      return `(${numeros}`
+    }
+
+    const ddd = numeros.slice(0, 2)
+    const numero = numeros.slice(2)
+
+    if (numero.length <= 8) {
+      return `(${ddd}) ${numero.slice(0, 4)}${numero.length > 4 ? '-' + numero.slice(4) : ''}`
+    }
+
+    return `(${ddd}) ${numero.slice(0, 5)}-${numero.slice(5)}`
+  }
+
   function validarFormulario() {
+    const telefoneLimpo = telefone.replace(/\D/g, '')
+
     if (!cliente.trim()) {
       alert('Informe o nome do cliente.')
       return
     }
 
-    if (!telefone || telefone.length < 10 || telefone.length > 11) {
-      alert('Informe um telefone ou WhatsApp válido.')
+    if (telefoneLimpo.length !== 10 && telefoneLimpo.length !== 11) {
+      alert('Informe um telefone válido com DDD.')
       return
     }
 
@@ -127,8 +148,8 @@ export default function FormEntrega({
           <input
             type="tel"
             inputMode="numeric"
-            placeholder="(99) 99999-9999"
-            value={telefone}
+            placeholder="(98) 99999-9999"
+            value={formatarTelefone(telefone)}
             onChange={(e) => {
               setTelefone(
                 e.target.value.replace(/\D/g, '').slice(0, 11)
@@ -136,6 +157,10 @@ export default function FormEntrega({
             }}
             className={estiloInput}
           />
+
+          <p className="mt-1 text-xs text-zinc-400">
+            Informe o DDD e os 9 dígitos do celular.
+          </p>
         </div>
 
         <div>

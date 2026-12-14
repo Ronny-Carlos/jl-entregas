@@ -16,6 +16,7 @@ type Props = {
     status: string,
     justificativa?: string
   ) => Promise<void>
+  pegarEntrega: (id: number) => Promise<void>
   editarEntrega: (entrega: any) => void
   excluirEntrega: (entrega: any) => void
 }
@@ -42,6 +43,7 @@ export default function ListaEntregas({
   setPesquisa,
   perfil,
   atualizarStatus,
+  pegarEntrega,
   editarEntrega,
   excluirEntrega,
 }: Props) {
@@ -57,6 +59,7 @@ export default function ListaEntregas({
   const [justificativaStatus, setJustificativaStatus] = useState('')
   const [atualizandoStatus, setAtualizandoStatus] = useState(false)
   const [abrindoArquivo, setAbrindoArquivo] = useState(false)
+  const [pegandoEntrega, setPegandoEntrega] = useState(false)
 
   useEffect(() => {
     if (!entregaSelecionada) return
@@ -143,6 +146,17 @@ export default function ListaEntregas({
       ativo = false
     }
   }, [entregaSelecionada?.id])
+
+  async function confirmarPegarEntrega() {
+    if (!entregaSelecionada || pegandoEntrega) return
+
+    setPegandoEntrega(true)
+    try {
+      await pegarEntrega(entregaSelecionada.id)
+    } finally {
+      setPegandoEntrega(false)
+    }
+  }
 
   async function visualizarArquivo(entrega: any) {
     if (!entrega.arquivo_venda_path) {
@@ -258,6 +272,7 @@ export default function ListaEntregas({
             ['Telefone / WhatsApp', entrega.telefone || 'Não informado'],
             ['Endereço de entrega', entrega.endereco || '—'],
             ['Produto', entrega.produto || '—'],
+            ['Entregador responsável', entrega.entregador || 'Ainda não assumida'],
             [
               'Data e hora do cadastro',
               entrega.created_at
@@ -312,6 +327,16 @@ export default function ListaEntregas({
             </p>
           )}
         </div>
+
+        {perfil?.cargo === 'entregador' && entrega.status === 'Pendente' && !String(entrega.entregador || '').trim() && (
+          <div className={`mt-5 ${painel}`}>
+            <h3 className="font-semibold text-[var(--foreground)]">Esta entrega está disponível</h3>
+            <p className={`mt-1 text-sm ${textoSecundario}`}>Ao assumir, seu nome será registrado como responsável e o status passará para Em separação.</p>
+            <button type="button" onClick={confirmarPegarEntrega} disabled={pegandoEntrega} className="mt-4 rounded-lg bg-green-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50">
+              {pegandoEntrega ? 'Assumindo...' : 'Pegar entrega'}
+            </button>
+          </div>
+        )}
 
         <div className={`mt-6 ${painel}`}>
           <h3 className="mb-5 text-lg font-bold text-[var(--foreground)]">
@@ -613,6 +638,13 @@ export default function ListaEntregas({
                   {entrega.codigo_pedido || 'Sem código'}
                 </p>
               </div>
+
+              {entrega.entregador && (
+                <div className="min-w-0">
+                  <p className={`text-xs ${textoSecundario}`}>Entregador responsável</p>
+                  <p className="mt-1 break-words text-sm font-semibold text-[var(--foreground)]">{entrega.entregador}</p>
+                </div>
+              )}
 
               {entrega.produto && (
                 <div className="min-w-0 sm:col-span-2">

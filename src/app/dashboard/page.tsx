@@ -179,7 +179,7 @@ export default function Home() {
     }
 
     const nomeValido = /^[a-zA-ZÀ-ÿ\s'-]+$/.test(cliente.trim())
-    const telefoneNumeros = novoTelefone.replace(/\D/g, '')
+    const telefoneNumeros = telefone.replace(/\D/g, '')
     const codigoNumeros = codigoPedido.trim()
 
     if (!cliente.trim() || !nomeValido) {
@@ -284,6 +284,27 @@ export default function Home() {
     setArquivoVenda(null)
     setModalNovaEntrega(false)
 
+    await buscarEntregas()
+  }
+
+  // Permite que o entregador assuma uma entrega disponível
+  async function pegarEntrega(id: number) {
+    if (perfil?.cargo !== 'entregador') {
+      toast.error('Somente entregadores podem assumir entregas.')
+      return
+    }
+
+    const { error } = await supabase.rpc('pegar_entrega', {
+      p_entrega_id: id,
+    })
+
+    if (error) {
+      console.error('Erro ao assumir entrega:', error)
+      toast.error(error.message || 'Não foi possível assumir a entrega.')
+      return
+    }
+
+    toast.success('Entrega assumida com sucesso!')
     await buscarEntregas()
   }
 
@@ -522,6 +543,7 @@ export default function Home() {
           setPesquisa={setPesquisa}
           perfil={perfil}
           atualizarStatus={atualizarStatus}
+          pegarEntrega={pegarEntrega}
           editarEntrega={(entrega) => {
             setEntregaSelecionada(entrega)
             setNovoCliente(entrega.cliente || '')
